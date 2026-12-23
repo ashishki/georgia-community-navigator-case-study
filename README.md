@@ -1,43 +1,45 @@
-# Georgia Community Navigator
+# Po Delu (По делу) · Georgia Community Navigator
 
-A Telegram assistant for newcomers in Georgia. It helps people figure out what paperwork applies to them and pick up where they left off when a detail changes.
+I built and launched a Telegram assistant that helps Russian speakers in Georgia register a business, prepare tax forms and navigate residence paperwork. It reads documents, explains the next step and picks up the same case when the facts change.
 
-[Try the interactive examples (RU)](https://podelu-delta.vercel.app/#how) · [Architecture](docs/architecture.md) · [Engineering decisions](docs/decisions.md) · [Quality and evaluation](docs/evaluation.md)
+[Artem Shishkin](https://github.com/ashishki) · **Founder & Product Owner · Forward-deployed AI engineering**
 
-## A conversation about a tax payment
+[Closed Telegram pilot](docs/pilot.md) opened 20 December 2026 · 18 individual invitations · 7 days of access per activation
 
-A bank shows a debit of GEL 160 against an October tax bill of GEL 232. The assistant asks what the Revenue Service actually credited. When the user confirms GEL 150 was credited, it carries the original bill forward and calculates the GEL 82 still due.
+[Explore two guided examples in Russian](https://podelu-delta.vercel.app/#how) · [Architecture](docs/architecture.md) · [Decisions](docs/decisions.md) · [Security](docs/security.md) · [Evaluation](docs/evaluation.md)
 
-<p>
-  <img src="assets/demo-question.png" width="260" alt="The user asks whether to pay the whole October tax bill. The assistant asks how much the Revenue Service credited.">
-  <img src="assets/demo-follow-up.png" width="260" alt="The user confirms GEL 150 was credited and GEL 10 was a bank fee.">
-  <img src="assets/demo-result.png" width="260" alt="The assistant gives the remaining balance of GEL 82, using the original assessment and the confirmed credit.">
-</p>
+## What happens when the bank changes a number?
 
-English excerpts from a recorded test conversation with synthetic inputs. [Read the original conversation and test scope](docs/evaluation.md#recorded-conversation).
+In this synthetic test, a translator sends a photo of two payments and asks for an English letter to the bank. The bank revises one amount. After switching to a different task, the translator comes back and asks for *the latest version*.
 
-## Why it matters
+![Bank case replay. The assistant drafts a Word letter from a photo, changes GEL 710 to GEL 810 while retaining USD 5,000 and both dates, then retrieves the corrected file after a case switch.](assets/bank-case.svg)
 
-Administrative information is spread across government sites, practical guides and community discussions. Finding an official page still leaves newcomers with two questions. Which procedure applies to me? What should I do next?
+I checked the Word file itself. Only the second amount changed, from GEL 710 to GEL 810. The revised file and the copy sent on return had the same size and SHA-256 digest. [Inspect the synthetic case](evidence/bank-case.json) · [Run the checks locally](docs/evaluation.md#reproduce-the-checks)
 
-The illustrated reference guide has **325 cards across 8 topics**, with source links and supporting files. It runs without model calls. The assistant uses that material to answer follow-up questions and keeps corrections and open questions in task memory so people can continue later.
+## Why I built it
 
-## My role
+While getting work authorization and applying for a residence permit in Georgia, I kept running into a gap between finding a rule and knowing what to do on the screen in front of me.
 
-I'm [Artem Shishkin](https://github.com/ashishki). I designed the product and its Telegram flows, built the Python backend, and tested source updates, answer quality and recovery after failures.
+I started with [an illustrated guide of 325 cards across eight topics](docs/evaluation.md#historical-guide-delivery-record). A reader could find the procedure, but a change in their dates or documents could change the next step. I built a conversational layer around the same sources, designed the Telegram flows, implemented the backend and operated the pilot rollout.
 
-**Stack** · Python · FastAPI · PostgreSQL · Redis Streams · Docker
+I used one question to judge the whole journey. **Could a newcomer take the next step without having to correct the assistant?**
 
-## Engineering decisions
+## What I changed after testing
 
-If Telegram times out, the message may already be in the chat. The sender records the uncertain outcome and keeps receipts for individual parts of a response. On recovery it skips confirmed parts and avoids blindly resending an uncertain one.
+| What I saw | What I shipped |
+| --- | --- |
+| A person asking for one phrase faced two confirmations. | [One decision at entry](docs/pilot.md#the-first-minute), with the original question held while they decide. |
+| Starting a fresh session repeated research. | [Resume a verified case](docs/decisions.md#when-to-resume-a-session). In a paired test, median follow-up delivery fell from **83.1 to 47.3 seconds** across ten follow-ups. |
+| An interruption exposed a provisional calculation. | [A completion check](docs/decisions.md#an-interrupted-calculation) before any draft can enter the delivery history. |
 
-PostgreSQL stores workflow state and delivery receipts. Redis Streams distributes jobs and supports reclaiming pending work. That lets the worker recover a job with the facts about which steps already ran. [Follow the request](docs/architecture.md) · [Read the tradeoffs](docs/decisions.md)
+In [two rounds of simulated user testing](docs/evaluation.md#full-journeys), all eight everyday scenarios passed the full journey twice. One of two longer residence cases failed on repeat because a link opened the wrong registry. I track [participant outcomes](docs/pilot.md#what-i-measure) separately from these tests.
 
-![Reference guide and personalized assistance share versioned evidence and a durable delivery workflow](assets/architecture.svg)
+## How it runs
 
-## Quality and evaluation
+![The pilot verifies access, selects the current case, runs the guide or a single agent, validates the result and records delivery receipts in PostgreSQL.](assets/architecture.svg)
 
-In the October 2026 operator-led guide check, **48 of 48 selected cards** were confirmed and **58 original illustrations** were covered, including one delivered inside a PDF. The check covered delivery and operator self-assessment. [Method and evidence](docs/evaluation.md#historical-guide-delivery-record)
+**Pilot stack** · Python · FastAPI · PostgreSQL · Telegram Bot API
 
-This is a public case study. The application source is private.
+[Follow a request through the runtime](docs/architecture.md) · [Review a simulated 13-hour outage](docs/pilot.md#when-the-service-goes-down) · [See where the assistant fell short](docs/evaluation.md#full-journeys)
+
+This public case study includes selected engineering records and synthetic examples. Application code and participant data stay private.

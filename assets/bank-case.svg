@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 326" width="1024" height="326" role="img" aria-labelledby="title desc">
+  <title id="title">A bank letter, one correction and a return to the same case</title>
+  <desc id="desc">Illustration of a synthetic conversation. The photo shows USD 5,000 on 8 December and GEL 710 on 10 December. Only the second amount changes. After a different task, the returned Word document matches the revision.</desc>
+  <style>
+    text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill: #152f38 }
+    .kicker { font-size: 15px; font-weight: 700; letter-spacing: 1.8px }
+    .body { font-size: 19px; font-weight: 500 }
+    .amount { font-size: 20px; font-weight: 700; text-anchor: end }
+    .title { font-size: 25px; font-weight: 700; letter-spacing: -.5px }
+    .small { font-size: 16px; font-weight: 600 }
+    .quiet { fill: #52686d }
+    .white { fill: #ffffff }
+    .green { fill: #89edcf }
+    .accent { fill: #006858 }
+  </style>
+  <rect width="1024" height="326" rx="20" fill="#eef3f2"/>
+  <path d="M687 0H1004Q1024 0 1024 20V306Q1024 326 1004 326H687Z" fill="#103e40"/>
+  <path d="M342 30V296" stroke="#cbdbd8" stroke-width="1.5"/>
+  <g transform="translate(28 0)">
+    <text x="0" y="40" class="kicker quiet">PHOTO</text>
+    <text x="0" y="77" class="title">Two payments</text>
+    <g transform="rotate(-3 143 186)">
+      <rect x="5" y="113" width="277" height="136" rx="6" fill="#d2dfde"/>
+      <rect x="0" y="107" width="277" height="136" rx="6" fill="white" stroke="#c3d4d2"/>
+      <path d="M18 135h8v-5h6v5h8v-10h-6v-5h-6v5H18Z" fill="#296361"/>
+      <path d="M52 130H130M213 130H256" stroke="#c4d5d4" stroke-width="6" stroke-linecap="round"/>
+      <path d="M17 151H260M17 193H260" stroke="#d6e1df"/>
+      <text x="20" y="179" class="body quiet">8 Dec</text>
+      <text x="257" y="179" class="amount">USD 5,000</text>
+      <text x="20" y="223" class="body quiet">10 Dec</text>
+      <rect x="159" y="201" width="104" height="30" rx="5" fill="#ffe7bc"/>
+      <text x="257" y="223" class="amount">GEL 710</text>
+    </g>
+    <text x="0" y="293" class="body quiet">Draft an English letter.</text>
+  </g>
+  <g transform="translate(373 0)">
+    <text x="0" y="40" class="kicker quiet">CORRECTION</text>
+    <text x="0" y="77" class="title">One change</text>
+    <path d="M0 127Q0 109 18 109H263Q281 109 281 127V188Q281 206 263 206H52L30 221V206H18Q0 206 0 188Z" fill="#cdebe3"/>
+    <text x="19" y="146" class="body">“The bank corrected</text>
+    <text x="19" y="177" class="body">the amount to <tspan font-weight="700" fill="#006455">810 GEL.</tspan>”</text>
+    <path d="M1 249H280" stroke="#b5cbc7" stroke-dasharray="5 5"/>
+    <text x="0" y="293" class="body quiet">Keep both dates and $5,000.</text>
+  </g>
+  <g transform="translate(718 0)">
+    <text x="0" y="40" class="kicker green">AFTER A CASE SWITCH</text>
+    <text x="0" y="77" class="title white">Latest Word file</text>
+    <path d="M0 119Q0 107 12 107H247L276 136V231Q276 243 264 243H12Q0 243 0 231Z" fill="#fff"/>
+    <path d="M247 107V126Q247 136 257 136H276Z" fill="#addace"/>
+    <text x="18" y="137" class="small quiet">Explanation of payments</text>
+    <path d="M17 151H259M17 193H259" stroke="#dae6e3"/>
+    <text x="18" y="179" class="body quiet">8 Dec</text>
+    <text x="257" y="179" class="amount">USD 5,000</text>
+    <text x="18" y="223" class="body quiet">10 Dec</text>
+    <rect x="159" y="201" width="104" height="30" rx="5" fill="#c2f3e2"/>
+    <text x="257" y="223" class="amount accent">GEL 810</text>
+    <path d="M0 285L7 292L20 277" stroke="#89edcf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <text x="32" y="293" class="body white">Same file as the revision</text>
+  </g>
+</svg>
