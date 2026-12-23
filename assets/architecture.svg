@@ -1,54 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="670" viewBox="0 0 1000 670" role="img" aria-labelledby="title desc">
-  <title id="title">Guide and AI assistance with shared task context</title>
-  <desc id="desc">Telegram connects to a reference guide and AI assistance. Both modes use shared task memory and source-version checks. Persistent jobs and delivery receipts support recovery. PostgreSQL keeps state and Redis Streams transports work.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 570" width="1024" height="570" role="img" aria-labelledby="title desc">
+  <title id="title">Po Delu Telegram service architecture</title>
+  <desc id="desc">A verified update becomes an ordered job in PostgreSQL. A local scheduler selects a user, then uses either an illustrated guide or one agent working on a specific case. A separate sender checks the output and records a receipt for each part. The next request can recover from those receipts.</desc>
   <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#617796"/>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" orient="auto-start-reverse" markerWidth="7" markerHeight="7">
+      <path d="M0 0L8 4L0 8Z" fill="#3d7774"/>
     </marker>
     <style>
-      text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-      .heading { fill: #182e49; font-size: 24px; font-weight: 650; }
-      .body { fill: #415975; font-size: 20px; }
-      .edge { fill: none; stroke: #617796; stroke-width: 2; marker-end: url(#arrow); }
+      text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill: #15363d }
+      .title { font-weight: 700; font-size: 23px; letter-spacing: -.4px }
+      .body { font-size: 18px; fill: #455f65 }
+      .white { fill: white }
+      .mint { fill: #b0e7d9 }
+      .cap { font-size: 15px; font-weight: 700; fill: #84e7c8; letter-spacing: 1.7px }
+      .flow { fill: none; stroke: #3d7774; stroke-width: 2; marker-end: url(#tip) }
+      .link { marker-start: url(#tip) }
+      .panel { fill: white; stroke: #c6d9d7; stroke-width: 1.5 }
     </style>
   </defs>
-  <rect width="1000" height="670" rx="20" fill="#f6f8fc"/>
-  <text x="28" y="45" fill="#182e49" font-size="28" font-weight="700">Two working modes, one continuous task</text>
-  <text x="28" y="78" class="body">Guide · AI assistance · task memory · source checks · recovery</text>
-
-  <rect x="28" y="190" width="200" height="130" rx="14" fill="#ffffff" stroke="#d5e0ee"/>
-  <text x="50" y="231" class="heading">Telegram</text>
-  <text x="50" y="267" class="body">Ask, clarify,</text>
-  <text x="50" y="294" class="body">return to a task</text>
-
-  <rect x="290" y="105" width="300" height="100" rx="14" fill="#ffffff" stroke="#d5e0ee"/>
-  <text x="312" y="144" class="heading">Reference guide</text>
-  <text x="312" y="179" class="body">Illustrated steps + sources</text>
-
-  <rect x="290" y="265" width="300" height="100" rx="14" fill="#ffffff" stroke="#d5e0ee"/>
-  <text x="312" y="304" class="heading">AI assistance</text>
-  <text x="312" y="339" class="body">Clarify + explain next steps</text>
-
-  <path d="M 228 255 H 253 V 155 H 282" class="edge"/>
-  <path d="M 253 255 V 315 H 282" class="edge"/>
-  <path d="M 596 155 H 642" class="edge"/>
-  <path d="M 596 315 H 642" class="edge"/>
-
-  <rect x="650" y="105" width="322" height="260" rx="14" fill="#eaf1fc" stroke="#c9d9ee"/>
-  <text x="672" y="143" class="heading">Shared context</text>
-  <line x1="672" y1="162" x2="950" y2="162" stroke="#c9d9ee"/>
-  <text x="672" y="194" class="heading">Task memory</text>
-  <text x="672" y="225" class="body">Facts, corrections, next step</text>
-  <line x1="672" y1="246" x2="950" y2="246" stroke="#c9d9ee"/>
-  <text x="672" y="280" class="heading">Source validity</text>
-  <text x="672" y="312" class="body">Versions + withdrawal checks</text>
-
-  <path d="M 811 365 V 427" class="edge"/>
-  <rect x="290" y="435" width="682" height="100" rx="14" fill="#ffffff" stroke="#d5e0ee"/>
-  <text x="312" y="474" class="heading">Processing and delivery that can recover</text>
-  <text x="312" y="509" class="body">Persistent jobs · part receipts · explicit unknown outcomes</text>
-  <path d="M 290 485 H 128 V 328" class="edge"/>
-
-  <rect x="28" y="585" width="944" height="57" rx="12" fill="#e7effb" stroke="#c9d9ee"/>
-  <text x="50" y="622" fill="#25446f" font-size="22" font-weight="600">PostgreSQL keeps state · Redis Streams moves work</text>
+  <rect width="1024" height="570" rx="20" fill="#eef3f2"/>
+  <g>
+    <rect x="26" y="26" width="634" height="91" rx="13" class="panel"/>
+    <text x="49" y="63" class="title">Telegram update → FastAPI</text>
+    <text x="49" y="94" class="body">Check identity, access, consent and duplicate updates.</text>
+    <path d="M343 117V148" class="flow"/>
+    <rect x="26" y="151" width="634" height="84" rx="13" class="panel"/>
+    <text x="49" y="185" class="title">Local scheduler</text>
+    <text x="49" y="214" class="body">Rotate between users. Keep each chat in order.</text>
+    <path d="M343 235V252H156V269" class="flow"/>
+    <path d="M343 252H482V269" class="flow"/>
+    <rect x="26" y="272" width="260" height="142" rx="13" class="panel"/>
+    <text x="49" y="308" class="title">Reference guide</text>
+    <text x="49" y="337" class="body">Versioned cards</text>
+    <text x="49" y="362" class="body">and illustrations</text>
+    <text x="49" y="392" class="body" font-weight="600">No model call</text>
+    <rect x="305" y="272" width="355" height="142" rx="13" fill="#cfebe4" stroke="#a4d4c9" stroke-width="1.5"/>
+    <text x="327" y="308" class="title">One agent per active turn</text>
+    <text x="327" y="337" class="body">Resume or rebuild case context.</text>
+    <text x="327" y="362" class="body">Read documents and sources.</text>
+    <text x="327" y="387" class="body">Draft answers and files.</text>
+    <path d="M156 414V431H343V449" class="flow"/>
+    <path d="M482 414V431H343" stroke="#3d7774" stroke-width="2" fill="none"/>
+    <rect x="26" y="452" width="634" height="92" rx="13" class="panel"/>
+    <text x="49" y="489" class="title">Checked delivery → Telegram</text>
+    <text x="49" y="519" class="body">Check links, files and recipient. Record each part separately.</text>
+  </g>
+  <g transform="translate(721 26)">
+    <rect width="277" height="518" rx="14" fill="#103e40"/>
+    <text x="23" y="37" class="cap">SYSTEM OF RECORD</text>
+    <text x="23" y="73" font-size="28" font-weight="700" class="white">PostgreSQL</text>
+    <path d="M23 98H254M23 225H254M23 375H254" stroke="#417171"/>
+    <text x="23" y="142" class="title white">Work queue</text>
+    <text x="23" y="173" class="body mint">Ordered turns, jobs,</text>
+    <text x="23" y="199" class="body mint">outbox and claims</text>
+    <text x="23" y="270" class="title white">Case state</text>
+    <text x="23" y="301" class="body mint">Facts, corrections,</text>
+    <text x="23" y="327" class="body mint">consent and file</text>
+    <text x="23" y="353" class="body mint">references</text>
+    <text x="23" y="420" class="title white">Delivery history</text>
+    <text x="23" y="452" class="body mint">Prepared results and</text>
+    <text x="23" y="478" class="body mint">per-part receipts</text>
+  </g>
+  <path d="M661 72H717" class="flow"/>
+  <path d="M664 193H717" class="flow link"/>
+  <path d="M664 343H717" class="flow link"/>
+  <path d="M664 498H717" class="flow link"/>
 </svg>

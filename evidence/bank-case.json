@@ -1,0 +1,39 @@
+{
+  "scope": "Synthetic inputs, live agent, simulated Telegram acknowledgements. English summaries of user actions. File text and digests recorded at the test transport.",
+  "run_date": "2026-12-19",
+  "format": "DOCX",
+  "steps": [
+    {
+      "case": "bank",
+      "request": "Draft an English explanation of two payments for the bank. Keep the currencies and dates shown in the photo.",
+      "document": {
+        "size_bytes": 2287,
+        "sha256": "1b0d550c18c6d78376af9498cb39350017b3214562422613936ff337d99ad911",
+        "text": "Explanation of Payments Received\nThe following payments were received for translation services I provided:\n8 December 2026: USD 5,000.00.\n10 December 2026: GEL 710.00."
+      }
+    },
+    {
+      "case": "bank",
+      "request": "The bank revised the second payment to GEL 810. Keep the dollar amount and both dates. Replace the Word draft.",
+      "document": {
+        "size_bytes": 2287,
+        "sha256": "e73d5d1fc174935ee375a2c78f47f58e547145c2dd114feb537cca4f5a70faef",
+        "text": "Explanation of Payments Received\nThe following payments were received for translation services I provided:\n8 December 2026: USD 5,000.00.\n10 December 2026: GEL 810.00."
+      }
+    },
+    {
+      "case": "extract",
+      "request": "Open a different case and request a Georgian phrase for asking for a printed extract.",
+      "document": null
+    },
+    {
+      "case": "bank",
+      "request": "Return to the bank case and send the latest corrected Word document again.",
+      "document": {
+        "size_bytes": 2287,
+        "sha256": "e73d5d1fc174935ee375a2c78f47f58e547145c2dd114feb537cca4f5a70faef",
+        "text": "Explanation of Payments Received\nThe following payments were received for translation services I provided:\n8 December 2026: USD 5,000.00.\n10 December 2026: GEL 810.00."
+      }
+    }
+  ]
+}

@@ -1,51 +1,53 @@
-# Three engineering decisions
+# Decisions that changed the product
 
-I built the product around three boundaries: durable workflow state, evidence and task context, and model-call accounting. Each addresses a failure that a successful API response alone would miss.
+[Overview](../README.md) · [Architecture](architecture.md) · [Evaluation](evaluation.md)
 
-## 1. Use PostgreSQL as workflow authority and Redis as transport
+## An interrupted calculation
 
-**Problem.** Telegram can deliver an update again, workers can restart and a process can fail between committing a task and publishing a job. Retrying everything risks duplicate model charges or duplicate messages.
+In a recorded turnover calculation, the agent wrote **GEL 108,500** while working. It later excluded a payment outside the requested window and finished at **GEL 100,000**. A normal run looked fine.
 
-**Choice.** Store intake, turn ordering, jobs and an outbox transactionally. Publish committed jobs to Redis Streams. Require a durable turn claim before processing, then store the final response and per-part delivery receipts.
+I replayed the same trace with a cut immediately after the first number. The old recovery code sent the provisional amount and carried it into the next turn. A user could have acted on a calculation the assistant itself was about to change.
 
-**Why this shape.** PostgreSQL can enforce tenant-scoped uniqueness and commit related state together. Redis consumer groups are useful for distributing and recovering work, but queue acknowledgement cannot describe whether an external model or Telegram request happened.
+I moved the point at which a result becomes eligible for delivery. The worker now requires a completed turn and a final message before it accepts the text, notes or files. While waiting, the user sees a separate progress update and can stop the task.
 
-**Alternative.** A webhook that calls the model and sends the answer inline is simpler for an early demonstration. An in-memory queue is also easy to start. Neither preserves enough state to distinguish a fresh request from an uncertain external side effect after a crash.
+| Same synthetic trace | What the test recipient got |
+| --- | --- |
+| Interrupted mid-calculation, before the fix | The provisional GEL 108,500 |
+| Interrupted at the same point, after the fix | An interruption message and a way to continue |
+| Completed normally, or interrupted after completion | A single final answer with GEL 100,000 for the date in question |
 
-**Tradeoff.** The outbox, processing claims and delivery parts require more schema and recovery code. PostgreSQL and Redis still do not form one transaction; idempotent handling closes that gap. For Telegram, ambiguous outcomes are retained rather than claiming exactly-once delivery.
+The tradeoff is that the user sometimes waits longer. I accepted that delay because the earlier behavior could change a payment decision. This replay tests the delivery contract. Correctness of the calculation needs its own review.
 
-**Verification focus.** Atomic intake, duplicate updates, rollback, tenant boundaries, stale workers and partial delivery. Some tests use SQLite fixtures; PostgreSQL-specific guarantees need their own database checks.
+## When to resume a session
 
-## 2. Model task progress and evidence validity explicitly
+My first approach reconstructed the task on every turn. That made each run self-contained, but even a small correction could send the agent back through the same research.
 
-**Problem.** A fluent answer can use an old source, forget a corrected fact or imply that the user completed a step merely because the assistant described it. A previously generated answer can become unsuitable before it is sent or reused.
+I compared fresh and resumed sessions using the same model, tools, instructions and prompts. Two synthetic cases produced 12 paired turns. I kept the first turn of each case separate because neither had a prior session to resume.
 
-**Choice.** Retain a versioned task with facts, unresolved needs and source references. Distinguish proposed steps, delivery provenance and user-reported completion. Recheck source validity where material is reused, including the final sender path. Keep the guide available without invoking a model.
+| Measure | Fresh | Resumed |
+| --- | ---: | ---: |
+| Median time to first delivery, 10 follow-ups | 83.1 s | 47.3 s |
+| Recorded web events, all 12 turns | 63 | 18 |
+| Turns passing subject review | 11/12 | 11/12 |
 
-**Why this shape.** Conversation text is useful context, but it does not replace an explicit record of what is known, pending, delivered or withdrawn. The model can propose interpretation and wording; application code controls the corresponding state and admission rules.
+Session reuse was faster on eight follow-ups. Both versions also missed a condition in the same long case. I kept reuse conditional on [reconciling the session with confirmed delivery](architecture.md#when-a-case-resumes) and continued to evaluate content separately.
 
-**Alternative.** Replaying the whole chat and asking a model to infer progress reduces initial implementation work. It also makes corrections, stale evidence and completion claims harder to inspect and reproduce.
+[Paired observations](../evidence/session-pairs.csv) · [Reproduce the calculation](evaluation.md#reproduce-the-checks)
 
-**Tradeoff.** Explicit contracts and source dependencies make schema evolution and invalidation more involved. They reduce particular failure modes; answer relevance and the strength of each claim still need semantic review alongside the mechanical checks.
+## Where extra reasoning helped
 
-**Verification focus.** Corrected facts, return after expiry, source withdrawal across multiple consumers, pending versus delivered state and answer review against the available evidence.
+I tried a higher reasoning setting on three two-turn tasks. The reviewer scored the delivered material before learning which setting produced it. One hiring scenario improved. In the second task both settings gave the same incorrect payment instruction. Both passed the third.
 
-## 3. Admit and account for model work before sending it
+The stronger answer had also found different source material, so this comparison could not isolate the effect of reasoning alone. I kept the lighter default and focused on what evidence the agent saw before recommending action.
 
-**Problem.** A provider timeout does not prove a request was unbilled. Hidden retries or several small calls can also exceed the intended turn budget.
+A later test exposed a more useful intervention. The assistant selected a field on a declaration before learning what kind of receipt the business issued. I changed the guidance to ask for the missing fact when it changes the next action. A two-turn recheck exercised the question and the subsequent field selection. The original failure stays in the [evaluation record](evaluation.md#prelaunch-exercise).
 
-**Choice.** Reserve an upper-bound cost before dispatch, bind reservations to the intended role and model, and record usage and outcomes. Configured bounded profiles enforce spending and call limits; unknown attempts remain visible rather than releasing capacity as if nothing happened. The direct DeepSeek adapter uses explicit single-attempt transport.
+## When the model can sit out
 
-**Why this shape.** The dispatch boundary is the last place to stop an unintended billable action. Recording both the reserved maximum and the observed result supports recovery without rewriting an uncertain event as a success or a free failure.
+“Send that file again” and “send it with the corrected amount” require different work. The first can reuse a confirmed item if the request identifies it unambiguously and the user still has access. The second requires a revision. A matching phrase from another case is never sufficient authority to resend a file.
 
-**Alternative.** Inspecting a provider dashboard afterwards is simpler, but cannot stop a turn before it exceeds a local policy or decide whether an interrupted request is safe to repeat. Unrestricted SDK retries also obscure the number of external attempts.
+I tested the distinction in five paired conversations. In one exact document repeat, final delivery went from **20.79 s to 1.89 s**. One exact phrase repeat went from **15.94 s to 4.60 s**. Both repeats in the candidate used zero new model starts.
 
-**Tradeoff.** Conservative reservations can stop work even when some budget probably remains. Accounting must be reconciled when actual usage becomes known. Policies are configurable: a separately selected tracked mode can remove monetary caps while retaining other accounting and execution controls.
+Four conversations were faster, yet the total wait **increased from 769.25 s to 783.73 s**. An interrupted request and its recovery outweighed the gains. I kept the repeat shortcut and added whole-conversation wait to the review alongside individual timings.
 
-**Verification focus.** Reservation identity, role/model binding, limits before HTTP dispatch, recorded usage and ambiguous outcomes. Low cost is not a substitute for answer quality; evaluation checks usefulness separately.
-
-## What these decisions enable
-
-The guide and AI assistance can share knowledge and context while keeping task progress, external side effects and spending explicit. This gives the product a foundation for ongoing source updates and new workflows without relying on a model to reconstruct operational state from chat history.
-
-[Architecture](architecture.md) · [Quality and evaluation](evaluation.md) · [Project overview](../README.md)
+[Timing by conversation and experiment limits](evaluation.md#whole-conversation-wait)

@@ -1,70 +1,51 @@
-# Request flow and architecture
+# From a Telegram update to a corrected document
 
-Georgia Community Navigator combines two working modes: a reference guide and personalized AI assistance. Both use the same durable processing and delivery foundation. Browsing the guide does not require a model call.
+[Overview](../README.md) · [Decisions](decisions.md) · [Security](security.md) · [Product & operations](operations.md)
 
-## Component flow
+A request to “send the latest version” sounds simple. The person may have two cases, the agent may have lost its session, and Telegram may have acknowledged only part of the last reply. I needed the system to answer three questions independently.
 
-```mermaid
-flowchart TD
-    TG[Telegram update] --> API[FastAPI webhook]
-    API --> INTAKE[Transactional intake]
-    INTAKE --> DB[(PostgreSQL)]
-    DB --> OUTBOX[Outbox publisher]
-    OUTBOX --> QUEUE[Redis Streams]
-    QUEUE --> WORKER[Worker with durable turn claim]
-    WORKER --> GUIDE[Reference guide]
-    WORKER --> AI[Conversational assistance]
-    KB[Versioned knowledge and source validity] --> GUIDE
-    KB --> AI
-    AI --> LIMITS[Provider admission and call accounting]
-    LIMITS --> MODEL[Model provider]
-    MODEL --> CHECK[Output and evidence checks]
-    GUIDE --> RESULT[Persist result and proposed state]
-    CHECK --> RESULT
-    RESULT --> DB
-    DB --> SENDER[Durable sender]
-    SENDER --> RECEIPT[Telegram result and part receipts]
-    RECEIPT --> DB
-```
-
-The key connections are shared task context, versioned source material and durable delivery. The diagram shows logical components; the sections below explain their responsibilities.
-
-## 1. Accept the update durably
-
-Intake creates the inbox record, ordered turn, job and outbox entry in one transaction. Tenant-scoped uniqueness constraints identify duplicate updates. A transaction failure rolls back the intake together rather than leaving a job without its owning turn.
-
-The outbox publisher transfers committed work to Redis Streams. This avoids relying on an atomic transaction spanning PostgreSQL and Redis. Duplicate queue delivery is handled by durable claims and lifecycle checks.
-
-## 2. Process under a durable claim
-
-Redis consumer groups distribute work and track acknowledgement. Pending messages can be reclaimed, while the worker separately checks whether it can act on the database turn. A queue lease alone does not authorize state changes.
-
-The guide path loads cards and associated sources or files. The assistance path uses the current task, corrections, unresolved needs and available evidence to prepare a response. Source versions and withdrawal state constrain what can be reused.
-
-The model boundary is explicit: configured providers receive bounded requests; application code checks request admission, output structure, source references and accounting. A provider failure does not establish that a requested source or answer does not exist.
-
-## 3. Persist the result before sending
-
-A prepared response and its proposed task update are distinct from a confirmed delivery. Task memory carries pending delivery provenance so generation alone does not advance delivery-dependent state.
-
-The sender reads the canonical stored payload. It records individual message parts and checks relevant source and privacy fences before dispatch. Confirmed parts can be skipped during recovery. A request that may already have reached Telegram is marked unknown rather than blindly sent again.
-
-## 4. Keep the next interaction consistent
-
-Task state distinguishes user-reported completion from a proposed instruction. Corrections update the retained context; source/version references allow later turns and cached material to reject withdrawn evidence.
-
-Conversation deletion and access lifecycle operations invalidate content separately from retained operational and financial receipts. Tenant scoping and encrypted request storage are implemented controls; broader privacy guarantees require their own validation.
-
-## Failure behaviour
-
-| Event | Handling |
+| Question | Authority |
 | --- | --- |
-| Duplicate webhook update | Database uniqueness prevents another intake for the same tenant/update identity. |
-| Worker stops | Queue recovery and durable turn claims determine whether processing can resume. |
-| Provider result is ambiguous | Keep an unknown attempt and its accounting implications; do not assume a free retry. |
-| A Telegram send may have happened | Preserve the unknown result and confirmed part receipts. |
-| Evidence is withdrawn | Recheck validity across the relevant guide, assistance, retained-state and delivery paths. |
+| Which case can I open? | The account binding, current access, consent and selected case in PostgreSQL. |
+| What can I use from the last turn? | The confirmed case history and available files. A matching agent session can supply additional working context. |
+| Which parts actually reached Telegram? | The sender's receipts for each message, photo and document. |
 
-The tradeoff is additional lifecycle state and recovery logic. That complexity is justified by the need to reason about external side effects and changing evidence across process restarts. It does not provide exactly-once delivery across an external API.
+![Request path with one agent, guide mode and a durable PostgreSQL record](../assets/architecture.svg)
 
-[Engineering decisions](decisions.md) · [Quality and evaluation](evaluation.md) · [Project overview](../README.md)
+## A turn in the service
+
+**1. Identify the user.** A Starlette webhook verifies incoming updates. The router separates the operator's chat from user traffic. Each verified account gets a tenant-scoped application context. FastAPI handles the update within that scope. A user can have several cases. The [billing service](operations.md#monetization) keeps paid access decisions outside the agent.
+
+**2. Commit the work.** Intake records the incoming event, ordered turn, job and outbox entry in one transaction. A duplicate update resolves to existing work. If a worker disappears, its claim can expire while the job and its position in the conversation survive.
+
+**3. Schedule fairly.** The deployed worker handles one agent turn at a time. A local scheduler rotates among users and checks the oldest eligible work for each. An active claim on an earlier turn prevents a later correction from overtaking it. The scheduler rechecks access, availability and limits before running the job. Ingress, cancellation and health checks can still run while the agent is busy.
+
+**4. Choose the path.** A guide request retrieves a versioned card, its references and available illustrations without starting a model. A personalized task uses one agent with the current case and a restricted set of tools. It can look up an official publication, inspect a page in a PDF, read a spreadsheet, select a verified screenshot or draft a document. The application controls which tools, sources and files are available.
+
+**5. Commit a complete result.** The worker accepts the final output only after the agent signals completion. Application checks cover the text, proposed links and files. The result becomes a stored delivery plan with individual parts. A separate sender checks the intended recipient and current permissions again before dispatch.
+
+**6. Reconcile delivery.** Acknowledgements are stored per part. If the Word file arrives but the follow-up message fails, the sender can skip the acknowledged file during recovery. The progress message can be removed once all required parts are confirmed. Failure to clean up that message cannot trigger another copy of the document.
+
+## When a case resumes
+
+A native session is a shortcut for the agent. I use the previous confirmed turn, its result fingerprint, the case and the current privacy scope to decide whether the shortcut is safe. A missing session, mismatched predecessor or changed configuration forces a rebuild from the current case record.
+
+In a four-scenario prelaunch exercise, **seven of nine continuations** reused the agent session. The remaining two reconstructed context from PostgreSQL. Both paths have to support a correction.
+
+In the [bank example](../evidence/bank-case.json), the first draft contains GEL 710. A later correction produces a new file with GEL 810. Switching to an unrelated request for a Georgian phrase leaves the bank case intact. Returning to it retrieves the corrected document. The user still decides whether to submit it.
+
+## Failure boundaries
+
+| Failure | Recovery decision |
+| --- | --- |
+| Worker stops after saving the final result | Recover the stored result and check receipts before scheduling more model work. |
+| Agent stops while drafting | Keep the incomplete output out of the conversation. Offer a way to resume the request. |
+| Telegram may have accepted a part before a timeout | Mark the outcome unknown. Blind retries could send the same part twice. |
+| A user revokes access while work is queued | Recheck permission and reject stale work before it can reach the recipient. |
+| A request refers to a superseded file | Resolve the selected case and revision before sending. A requested change goes through the editing path. |
+
+## Where Redis fits
+
+The broader backend includes an outbox publisher and Redis Streams consumer groups for distributed workers. The deployed service reads the PostgreSQL outbox locally and passes jobs to the same consumer. Running a separate stream for a single slot would add another recovery boundary. This setup trades parallel throughput for a smaller operational surface.
+
+[Why these tradeoffs mattered](decisions.md) · [Queue and outage exercises](operations.md#when-the-service-goes-down)
