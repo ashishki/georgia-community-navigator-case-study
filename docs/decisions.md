@@ -44,7 +44,7 @@ A later test exposed a more useful intervention. The assistant selected a field 
 
 ## When the model can sit out
 
-“Send that file again” and “send it with the corrected amount” require different work. The first can reuse a confirmed item if the request identifies it unambiguously and the participant still has access. The second requires a revision. A matching phrase from another case is never sufficient authority to resend a file.
+“Send that file again” and “send it with the corrected amount” require different work. The first can reuse a confirmed item if the request identifies it unambiguously and the user still has access. The second requires a revision. A matching phrase from another case is never sufficient authority to resend a file.
 
 I tested the distinction in five paired conversations. In one exact document repeat, final delivery went from **20.79 s to 1.89 s**. One exact phrase repeat went from **15.94 s to 4.60 s**. Both repeats in the candidate used zero new model starts.
 

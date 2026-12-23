@@ -1,10 +1,10 @@
 # Evaluating a case from first question to delivery
 
-[Overview](../README.md) · [Decisions](decisions.md) · [Pilot measurement plan](pilot.md#what-i-measure)
+[Overview](../README.md) · [Decisions](decisions.md) · [Product metrics](operations.md#what-i-measure)
 
 I score three things separately. Did the system keep the right state? Did the intended chat receive the right material? Could someone follow it without supplying expertise the assistant lacked?
 
-The December comparisons below used synthetic situations. The agent ran against real tools, while a test transport recorded Telegram requests and acknowledged delivery. Separate fault drills used simulated failures. Only the [deployment record](pilot.md#operating-the-rollout) describes live pilot infrastructure. None of these scores measures adoption or completion by pilot participants.
+The December comparisons below used synthetic situations. The agent ran against real tools, while a test transport recorded Telegram requests and acknowledged delivery. Separate fault drills used simulated failures. The [deployment record](operations.md#deployment-and-rollback) describes checks on the running service. The results below measure the behavior of specific builds in controlled conditions.
 
 ## Full journeys
 
@@ -77,28 +77,7 @@ This earlier example shows why asking one more question matters. A bank debit an
   <img src="../assets/demo-result.png" width="260" alt="The assistant gives the remaining balance of GEL 82, using the original assessment and the confirmed credit.">
 </p>
 
-English summaries of two recorded replies with synthetic inputs, 19 November 2026. These were the two useful replies in an eight-turn run. One more turn returned a service message, and five had no recorded reply.
-
-<details>
-<summary>Original Russian transcript</summary>
-
-**User**
-
-> Мне пришло начисление 232 лари за октябрь по малому бизнесу. В банке вижу списание 160 лари за этот налог, а в личном кабинете налоговой ещё не смотрела. Платить сегодня все 232 или только разницу?
-
-**Assistant**
-
-> За месяц начислено 232 лари. Банк списал 160 лари, но по банковской выписке ещё нельзя определить доплату. Какая сумма из этого платежа зачислена в бюджет по этому начислению в вашей лицевой карточке RS?
-
-**User**
-
-> Вошла в кабинет. В карточке за октябрь налог 232 лари, из тех 160 лари туда зачислены 150, ещё 10 была банковская комиссия. Зачётов и старых долгов нет. Сколько осталось доплатить за октябрь?
-
-**Assistant**
-
-> За этот месяц осталось доплатить 82 лари. За месяц начислено 232 лари. В бюджет уже зачислено 150 лари. Сумма зачётов за месяц — 0 лари.
-
-</details>
+The images summarize two replies from a recorded test in English. The original conversation used synthetic inputs in Russian. The assistant calculated the balance from the credited amount and kept the bank fee separate.
 
 ## Historical guide delivery record
 

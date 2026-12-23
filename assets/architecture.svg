@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 570" width="1024" height="570" role="img" aria-labelledby="title desc">
-  <title id="title">Po Delu Telegram pilot architecture</title>
-  <desc id="desc">A verified update becomes an ordered job in PostgreSQL. A local scheduler selects a participant, then uses either an illustrated guide or one agent working on a specific case. A separate sender checks the output and records a receipt for each part. The next request can recover from those receipts.</desc>
+  <title id="title">Po Delu Telegram service architecture</title>
+  <desc id="desc">A verified update becomes an ordered job in PostgreSQL. A local scheduler selects a user, then uses either an illustrated guide or one agent working on a specific case. A separate sender checks the output and records a receipt for each part. The next request can recover from those receipts.</desc>
   <defs>
     <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" orient="auto-start-reverse" markerWidth="7" markerHeight="7">
       <path d="M0 0L8 4L0 8Z" fill="#3d7774"/>
@@ -21,11 +21,11 @@
   <g>
     <rect x="26" y="26" width="634" height="91" rx="13" class="panel"/>
     <text x="49" y="63" class="title">Telegram update → FastAPI</text>
-    <text x="49" y="94" class="body">Check the sender, invitation, consent and duplicate updates.</text>
+    <text x="49" y="94" class="body">Check identity, access, consent and duplicate updates.</text>
     <path d="M343 117V148" class="flow"/>
     <rect x="26" y="151" width="634" height="84" rx="13" class="panel"/>
     <text x="49" y="185" class="title">Local scheduler</text>
-    <text x="49" y="214" class="body">Rotate between participants. Keep each chat in order.</text>
+    <text x="49" y="214" class="body">Rotate between users. Keep each chat in order.</text>
     <path d="M343 235V252H156V269" class="flow"/>
     <path d="M343 252H482V269" class="flow"/>
     <rect x="26" y="272" width="260" height="142" rx="13" class="panel"/>
